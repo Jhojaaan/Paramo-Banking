@@ -1,0 +1,12 @@
+main {
+  font-family: system-ui, sans-serif;
+  max-width: 40rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  line-height: 1.5;
+}
+
+button {
+  margin-top: 1rem;
+  padding: 0.5rem 0.9rem;
+}

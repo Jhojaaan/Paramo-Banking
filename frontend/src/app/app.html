@@ -1,0 +1,14 @@
+<main>
+  <h1>Comprobación de conectividad</h1>
+  <p>Esta pantalla solo verifica que Angular alcanza el backend. La lista de giros todavía no está implementada.</p>
+
+  @if (state() === 'loading') {
+    <p role="status">{{ detail() }}</p>
+  } @else if (state() === 'up') {
+    <p role="status">{{ detail() }}</p>
+  } @else {
+    <p role="alert">{{ detail() }}</p>
+  }
+
+  <button type="button" (click)="checkHealth()">Reintentar</button>
+</main>
