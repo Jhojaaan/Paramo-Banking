@@ -1,14 +1,124 @@
 <main>
-  <h1>Comprobación de conectividad</h1>
-  <p>Esta pantalla solo verifica que Angular alcanza el backend. La lista de giros todavía no está implementada.</p>
+  <h1>Mis giros</h1>
+  <p>Consulte los giros recibidos y abone a su cuenta los que ya están disponibles.</p>
 
-  @if (state() === 'loading') {
-    <p role="status">{{ detail() }}</p>
-  } @else if (state() === 'up') {
-    <p role="status">{{ detail() }}</p>
-  } @else {
-    <p role="alert">{{ detail() }}</p>
+  <div class="toolbar">
+    <label for="cliente">Cliente</label>
+    <select
+      id="cliente"
+      [ngModel]="clienteId()"
+      (ngModelChange)="cambiarCliente($event)"
+    >
+      @for (cliente of clientes; track cliente) {
+        <option [value]="cliente">{{ cliente }}</option>
+      }
+    </select>
+  </div>
+
+  @if (mensajeExito()) {
+    <p role="status">{{ mensajeExito() }}</p>
   }
 
-  <button type="button" (click)="checkHealth()">Reintentar</button>
+  @if (state() === 'loading') {
+    <p role="status">Cargando giros…</p>
+  } @else if (state() === 'error') {
+    <p role="alert">{{ errorLista() }}</p>
+    <button type="button" (click)="cargar()">Reintentar</button>
+  } @else if (state() === 'empty') {
+    <p role="status">No hay giros para este cliente.</p>
+  } @else {
+    <table>
+      <caption>Giros del más reciente al más antiguo</caption>
+      <thead>
+        <tr>
+          <th scope="col">Giro</th>
+          <th scope="col">Origen</th>
+          <th scope="col">Valor USD</th>
+          <th scope="col">Fecha valor</th>
+          <th scope="col">Pesos</th>
+          <th scope="col">Último día</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Acción</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (giro of giros(); track giro.giroId) {
+          <tr>
+            <td>{{ giro.giroId }}</td>
+            <td>{{ giro.paisOrigen }}</td>
+            <td>{{ giro.valorUsd }}</td>
+            <td>{{ giro.fechaValor }}</td>
+            <td>{{ giro.valorCop }}</td>
+            <td>{{ giro.ultimoDiaAbono }}</td>
+            <td>{{ giro.estado }}</td>
+            <td>
+              @if (giro.sePuedeAbonar) {
+                <button type="button" (click)="abrirFormulario(giro)">
+                  Abonar {{ giro.giroId }}
+                </button>
+              } @else {
+                <span>No disponible</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <nav aria-label="Paginación de giros">
+      <button type="button" (click)="paginaAnterior()" [disabled]="page() === 0">Anterior</button>
+      <span>Página {{ page() + 1 }} de {{ totalPaginas() }}</span>
+      <button type="button" (click)="paginaSiguiente()" [disabled]="page() + 1 >= totalPaginas()">Siguiente</button>
+    </nav>
+  }
+
+  @if (seleccionado(); as giro) {
+    <section aria-labelledby="titulo-abono">
+      <h2 id="titulo-abono">Abonar {{ giro.giroId }}</h2>
+      <p>Recibirá <strong>{{ giro.valorCop }}</strong> pesos en la cuenta elegida.</p>
+
+      <form (ngSubmit)="confirmando() ? abonar() : revisar()">
+        <div>
+          <label for="cuenta">Cuenta destino</label>
+          <select id="cuenta" name="cuenta" [ngModel]="cuentaDestino()" (ngModelChange)="cuentaDestino.set($event)">
+            @for (cuenta of cuentas(); track cuenta) {
+              <option [value]="cuenta">{{ cuenta }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label for="remitente">Nombre de quien envió el giro</label>
+          <input
+            id="remitente"
+            name="remitente"
+            type="text"
+            maxlength="100"
+            autocomplete="off"
+            [ngModel]="remitente()"
+            (ngModelChange)="remitente.set($event)"
+          />
+        </div>
+        <div>
+          <label for="concepto">Concepto</label>
+          <select id="concepto" name="concepto" [ngModel]="concepto()" (ngModelChange)="concepto.set($event)">
+            @for (concepto of conceptos; track concepto) {
+              <option [value]="concepto">{{ concepto }}</option>
+            }
+          </select>
+        </div>
+
+        @if (errorFormulario()) {
+          <p role="alert">{{ errorFormulario() }}</p>
+        }
+
+        @if (!confirmando()) {
+          <button type="submit">Revisar abono</button>
+        } @else {
+          <p role="status">Confirme el abono de {{ giro.valorCop }} pesos a {{ cuentaDestino() }}.</p>
+          <button type="submit" [disabled]="enviando()">Confirmar abono</button>
+        }
+        <button type="button" (click)="cerrarFormulario()">Cancelar</button>
+      </form>
+    </section>
+  }
 </main>
