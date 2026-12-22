@@ -131,6 +131,15 @@ Inicio: 16:20 · Fin de la Parte 1: 17:17 · Fin: 17:29
 - **Consecuencias y trade-offs:** Si se publicara una tasa nueva habría que recargar el catálogo.
 - **Dónde se ve:** `TasaCatalogo`, `scripts/medir-p95.ps1`.
 
+### D-14 Commits partidos por tema al final
+- **Tema:** stack | arquitectura | patrón | diseño | datos | seguridad | rendimiento | pruebas | operación | proceso | otro — elegido: proceso
+- **Contexto:** El enunciado pide commits pequeños y descriptivos, y sugiere tiempos por parte. La historia de commits se revisa. El candidato quería un commit al cerrar la Parte 1, otro a los ~20 min de la Parte 2 y otro de la Parte 3.
+- **Alternativas consideradas:** (1) Un solo commit final con todo el corte. (2) Reescribir fechas para simular el ritmo 30/25/20. (3) Dejar commits reales por tema, hechos al final, y declarar que no se cerró cada parte con su propio commit a tiempo.
+- **Decisión:** Se dejaron commits por tema (`persistir/calcular`, `listar`, `abonar`, pantalla, docs). No se reescribieron fechas. Se registra que esos commits se hicieron juntos al final, no al cierre de cada parte.
+- **Por qué:** La historia debe poder defenderse. Inventar `GIT_AUTHOR_DATE` no cumpliría la sustentación. Los tiempos del enunciado son sugeridos; lo obligatorio es commits pequeños y horas reales en este archivo.
+- **Consecuencias y trade-offs:** La historia no muestra pausas entre partes. A cambio, cada commit sigue siendo revisable y las horas 16:20 / 17:17 / 17:29 coinciden con el trabajo real.
+- **Dónde se ve:** `git log` y esta entrada.
+
 (Una entrada por cada decisión: no solo las grandes. Incluye lo que decidiste no hacer.)
 
 ## Lo que dejé fuera y por qué
@@ -139,6 +148,7 @@ Inicio: 16:20 · Fin de la Parte 1: 17:17 · Fin: 17:29
 - Vencimiento de sesión y polling: prohibidos o causantes del incidente.
 - Testcontainers: Docker no está disponible; las pruebas usan PostgreSQL local.
 - Más endpoints que los dos pedidos, salvo `GET /api/v1/health` del scaffold.
+- Commits al cierre de cada parte con pausas de 20–30 min: el corte se implementó en una pasada y los commits se partieron por tema al final.
 
 ## Qué se probó y qué no
 
