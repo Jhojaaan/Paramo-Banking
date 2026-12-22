@@ -1,66 +1,111 @@
-# Scaffold local — Banco Páramo (giros)
+# Banco Páramo — giros
 
-Este repositorio es solo el esqueleto para la prueba DS-FS-20261222-nspb.
-La lógica de negocio **no** está implementada: no hay `GET /api/v1/giros`, ni abono, ni datos semilla, ni reglas de tasas, plazos o remitente.
+Corte vertical para consultar giros y abonarlos a una cuenta. Servidor Java 21 + Spring WebFlux + R2DBC. Cliente Angular. Base PostgreSQL local.
 
-## Entorno verificado
+Docker no está disponible en este equipo. No se usa H2.
 
-- Java: Temurin 21.0.13.1 (`JAVA_HOME` de usuario apunta a `C:\Users\Jhojan Peinado\scoop\apps\temurin21-jdk\current`)
-- Maven: 3.10.3
-- Node: 26.13.1
-- npm: 12.2.3
-- Angular CLI: 22.3.2
+## Requisitos
 
-Si `java` o `mvn` no se reconocen, cierra la terminal y abre una nueva. El PATH de usuario ya incluye el JDK y Maven.
+- Java 21 (`JAVA_HOME` de usuario: `C:\Users\Jhojan Peinado\scoop\apps\temurin21-jdk\current`)
+- Maven
+- Node y npm
+- PostgreSQL local en el puerto 5432
 
-## Estructura
+Si `java` o `mvn` no se reconocen, cierre y abra la terminal.
 
-- `backend/`: Spring Boot 4.2.1 + WebFlux. Solo expone `GET /api/v1/health`.
-- `frontend/`: Angular 22. Solo muestra si el health responde.
-- Persistencia: no elegida a propósito. El enunciado deja la base de datos a tu criterio y exige que el acceso a datos no bloquee el event loop.
+## PostgreSQL
 
-## Arrancar
+Arrancar el servidor local (Scoop):
 
-Terminal 1, backend:
+```powershell
+pg_ctl -D "$env:USERPROFILE\scoop\apps\postgresql\current\data" start
+```
+
+La base ya creada para esta prueba:
+
+- base: `giros`
+- usuario: `giros`
+- clave: `giros`
+- host: `localhost:5432`
+
+Si hiciera falta recrearla:
+
+```powershell
+psql -U postgres -c "CREATE ROLE giros LOGIN PASSWORD 'giros';"
+psql -U postgres -c "CREATE DATABASE giros OWNER giros;"
+```
+
+Al iniciar, el backend crea el esquema y carga los datos de la sección 4.1.
+
+## Backend
 
 ```powershell
 cd "D:\Jhojan Peinado\Downloads\Reto_Jhojan_Peinado\solucion\backend"
 mvn spring-boot:run
 ```
 
-Comprueba: http://localhost:8080/api/v1/health
+Salud: http://localhost:8080/api/v1/health
 
-Terminal 2, frontend:
+Identidad simulada: encabezado `X-Cliente-Id` con `CL-01` o `CL-02`.
+
+Reloj de la prueba: `2026-12-22T10:00:00-05:00` en `America/Bogota`. Se cambia en `backend/src/main/resources/application.properties` (`app.clock.fixed-instant`, `app.clock.zone`).
+
+### API
+
+`GET /api/v1/giros?page=0&size=10`
+
+- Solo giros del cliente autenticado, del más reciente al más antiguo.
+- Cada ítem trae giro, origen, USD, fechas, estado, si se puede abonar hoy, último día y pesos. No incluye remitente.
+
+`POST /api/v1/giros/{giroId}/abono`
+
+```json
+{
+  "cuentaDestino": "AH-1001",
+  "remitente": "Nombre de quien envió el giro",
+  "concepto": "REMESA_FAMILIAR"
+}
+```
+
+Errores:
+
+```json
+{ "codigo": "REMITENTE_NO_COINCIDE", "mensaje": "El nombre escrito no coincide con el del giro." }
+```
+
+| HTTP | codigo | Cuándo |
+|---|---|---|
+| 400 | VALIDACION | Cuerpo o longitudes inválidas |
+| 400 | CUENTA_NO_PERMITIDA | La cuenta no es del cliente |
+| 400 | REMITENTE_NO_COINCIDE | El nombre no coincide; el registrado no se revela |
+| 401 | NO_AUTENTICADO | Falta o no es válido `X-Cliente-Id` |
+| 404 | GIRO_NO_ENCONTRADO | El giro no existe o es de otro cliente |
+| 409 | GIRO_YA_ABONADO | Ya estaba abonado o ganó otra solicitud simultánea |
+| 422 | GIRO_NO_DISPONIBLE | Aún no es fecha valor o vencieron los 60 días |
+
+## Frontend
 
 ```powershell
 cd "D:\Jhojan Peinado\Downloads\Reto_Jhojan_Peinado\solucion\frontend"
 npm start
 ```
 
-Abre la URL que imprima Angular, normalmente http://localhost:4200. El proxy reenvía `/api` a `http://localhost:8080`.
+Abra http://localhost:4200. El proxy envía `/api` a `http://localhost:8080`.
 
 ## Pruebas
 
-Backend:
+Un solo comando para el servidor (PostgreSQL debe estar encendido):
 
 ```powershell
 cd "D:\Jhojan Peinado\Downloads\Reto_Jhojan_Peinado\solucion\backend"
 mvn test
 ```
 
-Frontend:
+Cliente:
 
 ```powershell
 cd "D:\Jhojan Peinado\Downloads\Reto_Jhojan_Peinado\solucion\frontend"
 npx ng test --watch=false
 ```
 
-Cuando implementes la prueba, deja en este README **un solo comando** que ejecute las pruebas de la entrega, como pide el enunciado.
-
-## Qué falta a propósito
-
-- Parte 1: entidades, endpoints, reglas, datos de la sección 4.1 y pruebas de negocio.
-- Parte 2: pantalla de giros, formulario, validación y accesibilidad de esa pantalla.
-- Parte 3: `INCIDENTE.md`, `RIESGOS.md` y `GUIA-EXTENSION.md` con contenido real.
-- `DECISIONES.md` con tus decisiones.
-- Script de 5.000 giros y medición de p95, después de definir esquema, paginación e identidad simulada.
+Rendimiento: `scripts/README.md`.

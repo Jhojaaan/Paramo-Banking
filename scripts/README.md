@@ -1,13 +1,15 @@
 # Scripts de rendimiento
 
-Todavía no hay implementación.
+1. Arranque PostgreSQL y el backend.
+2. Genere los 5000 giros:
 
-El enunciado pide p95 menor a 300 ms en la consulta de giros, con 50 usuarios simultáneos y un cliente con 5.000 giros generados por script.
+```powershell
+cd "D:\Jhojan Peinado\Downloads\Reto_Jhojan_Peinado\solucion"
+powershell -File .\scripts\generar-5000-giros.ps1
+```
 
-Escribe `generar-5000-giros` y `medir-p95` **después** de definir:
+3. Mida p95 de `GET /api/v1/giros` con 50 usuarios simultáneos:
 
-- esquema y base de datos
-- parámetros de paginación
-- cómo simulas la identidad de CL-01 y CL-02
-
-No uses estos stubs como si ya midieran algo.
+```powershell
+powershell -File .\scripts\medir-p95.ps1
+```
